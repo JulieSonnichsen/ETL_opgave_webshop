@@ -4,7 +4,7 @@ Du er ansat som Data Engineer hos en webshop, der sælger elektronik. De har hyr
 
 Webshoppen har en intern REST API, hvor deres data om produkter, kunder og ordre er udstillet. Dette er den primære kilde i dette projekt. Webshoppen har dog ikke gemt specifikationer for deres produkter i deres interne systemer. I stedet bruger de en extern REST API til at hente den data.
 
-Data til opgaven genereret semi-syntetisk. API'erne er ligeledes simuleret og skal kører lokalt på din egen computer gennem Docker Compose. Data generations systemet og API'erne kan findes her sammen med dokumentation for hvordan det sættes op og bruges: 
+Data til opgaven genereret semi-syntetisk. API'erne er ligeledes simuleret og skal kører lokalt på din egen computer gennem Docker Compose. Data generations systemet og API'erne kan findes her sammen med dokumentation for hvordan det sættes op og bruges: https://github.com/JulieSonnichsen/ETL_opgave_webshop
 
 Opgaven er delt op i flere dele. Nogen er obligatoriske, og andre er ekstra opgaver, hvis man har tid, lyst og overskud.
 
