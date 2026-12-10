@@ -8,11 +8,11 @@ from app.main import app
 def test_get_products_includes_specifications_and_products_without_them(
     monkeypatch,
 ):
-    monkeypatch.setenv("API_DB", "api_db")
-    monkeypatch.setenv("API_DB_USERNAME", "admin")
-    monkeypatch.setenv("API_DB_PASSWORD", "password")
-    monkeypatch.setenv("API_DB_HOST", "localhost")
-    monkeypatch.setenv("API_DB_PORT", "5432")
+    monkeypatch.setenv("PRODUCT_DB", "product_db")
+    monkeypatch.setenv("PRODUCT_DB_READER_USERNAME", "product_db_reader")
+    monkeypatch.setenv("PRODUCT_DB_READER_PASSWORD", "reader_password")
+    monkeypatch.setenv("PRODUCT_DB_HOST", "localhost")
+    monkeypatch.setenv("PRODUCT_DB_PORT", "5432")
 
     connection = MagicMock()
     connection.__enter__.return_value = connection
@@ -45,20 +45,20 @@ def test_get_products_includes_specifications_and_products_without_them(
         },
     ]
     connect.assert_called_once_with(
-        dbname="api_db",
-        user="admin",
-        password="password",
+        dbname="product_db",
+        user="product_db_reader",
+        password="reader_password",
         host="localhost",
         port=5432,
     )
 
 
 def test_get_products_filters_by_product_fields_and_specification(monkeypatch):
-    monkeypatch.setenv("API_DB", "api_db")
-    monkeypatch.setenv("API_DB_USERNAME", "admin")
-    monkeypatch.setenv("API_DB_PASSWORD", "password")
-    monkeypatch.setenv("API_DB_HOST", "localhost")
-    monkeypatch.setenv("API_DB_PORT", "5432")
+    monkeypatch.setenv("PRODUCT_DB", "product_db")
+    monkeypatch.setenv("PRODUCT_DB_READER_USERNAME", "product_db_reader")
+    monkeypatch.setenv("PRODUCT_DB_READER_PASSWORD", "reader_password")
+    monkeypatch.setenv("PRODUCT_DB_HOST", "localhost")
+    monkeypatch.setenv("PRODUCT_DB_PORT", "5432")
 
     connection = MagicMock()
     connection.__enter__.return_value = connection
@@ -98,11 +98,11 @@ def test_get_products_filters_by_product_fields_and_specification(monkeypatch):
 
 
 def test_get_specifications_filters_by_name_and_categories(monkeypatch):
-    monkeypatch.setenv("API_DB", "api_db")
-    monkeypatch.setenv("API_DB_USERNAME", "admin")
-    monkeypatch.setenv("API_DB_PASSWORD", "password")
-    monkeypatch.setenv("API_DB_HOST", "localhost")
-    monkeypatch.setenv("API_DB_PORT", "5432")
+    monkeypatch.setenv("PRODUCT_DB", "product_db")
+    monkeypatch.setenv("PRODUCT_DB_READER_USERNAME", "product_db_reader")
+    monkeypatch.setenv("PRODUCT_DB_READER_PASSWORD", "reader_password")
+    monkeypatch.setenv("PRODUCT_DB_HOST", "localhost")
+    monkeypatch.setenv("PRODUCT_DB_PORT", "5432")
 
     connection = MagicMock()
     connection.__enter__.return_value = connection

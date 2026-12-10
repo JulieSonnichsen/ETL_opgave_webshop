@@ -9,7 +9,7 @@ def test_commit_queries_executes_queue_and_commits_once():
     connector = db_connector.DBConnector()
     connection = MagicMock()
     cursor = MagicMock()
-    connector.connections["api_db"] = {
+    connector.connections["product_db"] = {
         "connection": connection,
         "cursor": cursor,
         "querie_queue": [
@@ -18,7 +18,7 @@ def test_commit_queries_executes_queue_and_commits_once():
         ],
     }
 
-    connector.commit_queries("api_db")
+    connector.commit_queries("product_db")
 
     assert cursor.execute.call_args_list == [
         call("INSERT INTO products VALUES (%s)", (1,)),
@@ -26,20 +26,20 @@ def test_commit_queries_executes_queue_and_commits_once():
     ]
     connection.commit.assert_called_once_with()
     connection.rollback.assert_not_called()
-    assert connector.connections["api_db"]["querie_queue"] == []
+    assert connector.connections["product_db"]["querie_queue"] == []
 
 
 def test_commit_queries_commits_and_clears_an_empty_queue():
     connector = db_connector.DBConnector()
     connection = MagicMock()
     query_queue = []
-    connector.connections["api_db"] = {
+    connector.connections["product_db"] = {
         "connection": connection,
         "cursor": MagicMock(),
         "querie_queue": query_queue,
     }
 
-    connector.commit_queries("api_db")
+    connector.commit_queries("product_db")
 
     connection.commit.assert_called_once_with()
     connection.rollback.assert_not_called()
@@ -55,18 +55,18 @@ def test_commit_queries_rolls_back_and_keeps_queue_on_failure():
         {"query": "INSERT INTO products VALUES (%s)", "vars": (1,)},
         {"query": "INVALID SQL", "vars": None},
     ]
-    connector.connections["api_db"] = {
+    connector.connections["product_db"] = {
         "connection": connection,
         "cursor": cursor,
         "querie_queue": query_queue,
     }
 
     with pytest.raises(RuntimeError, match="query failed"):
-        connector.commit_queries("api_db")
+        connector.commit_queries("product_db")
 
     connection.commit.assert_not_called()
     connection.rollback.assert_called_once_with()
-    assert connector.connections["api_db"]["querie_queue"] is query_queue
+    assert connector.connections["product_db"]["querie_queue"] is query_queue
 
 
 def test_commit_queries_rolls_back_and_keeps_queue_if_commit_fails():
@@ -74,22 +74,22 @@ def test_commit_queries_rolls_back_and_keeps_queue_if_commit_fails():
     connection = MagicMock()
     connection.commit.side_effect = RuntimeError("commit failed")
     query_queue = [{"query": "DELETE FROM products", "vars": None}]
-    connector.connections["api_db"] = {
+    connector.connections["product_db"] = {
         "connection": connection,
         "cursor": MagicMock(),
         "querie_queue": query_queue,
     }
 
     with pytest.raises(RuntimeError, match="commit failed"):
-        connector.commit_queries("api_db")
+        connector.commit_queries("product_db")
 
     connection.rollback.assert_called_once_with()
-    assert connector.connections["api_db"]["querie_queue"] is query_queue
+    assert connector.connections["product_db"]["querie_queue"] is query_queue
 
 
 def test_connect_loads_config_opens_connection_and_stores_cursor(monkeypatch):
     config = {
-        "db_name": "api_db",
+        "db_name": "product_db",
         "host": "database",
         "port": "5432",
         "username": "app",
@@ -103,18 +103,18 @@ def test_connect_loads_config_opens_connection_and_stores_cursor(monkeypatch):
     monkeypatch.setattr(db_connector.psycopg, "connect", connect)
     connector = db_connector.DBConnector()
 
-    connector.connect("api_db")
+    connector.connect("product_db")
 
-    db_connector._read_db_config.assert_called_once_with(db_name="api_db")
+    db_connector._read_db_config.assert_called_once_with(db_name="product_db")
     connect.assert_called_once_with(
         host="database",
         port="5432",
         user="app",
         password="secret",
-        dbname="api_db",
+        dbname="product_db",
     )
     connection.cursor.assert_called_once_with()
-    assert connector.connections["api_db"] == {
+    assert connector.connections["product_db"] == {
         "connection": connection,
         "cursor": cursor,
         "querie_queue": [],
@@ -126,7 +126,7 @@ def test_connect_reuses_open_connection_and_preserves_queued_queries(monkeypatch
     connection = MagicMock()
     connection.closed = False
     config = {
-        "db_name": "api_db",
+        "db_name": "product_db",
         "host": "database",
         "port": "5432",
         "username": "app",
@@ -137,30 +137,30 @@ def test_connect_reuses_open_connection_and_preserves_queued_queries(monkeypatch
     monkeypatch.setattr(db_connector, "_read_db_config", read_config)
     monkeypatch.setattr(db_connector.psycopg, "connect", connect)
 
-    connector.connect("api_db")
+    connector.connect("product_db")
     connector.add_query(
-        "api_db",
+        "product_db",
         "INSERT INTO products VALUES (%s)",
         (1,),
     )
-    query_queue = connector.connections["api_db"]["querie_queue"]
+    query_queue = connector.connections["product_db"]["querie_queue"]
 
-    connector.connect("api_db")
+    connector.connect("product_db")
     connector.add_query(
-        "api_db",
+        "product_db",
         "INSERT INTO products VALUES (%s)",
         (2,),
     )
-    connector.commit_queries("api_db")
+    connector.commit_queries("product_db")
 
-    read_config.assert_called_once_with(db_name="api_db")
+    read_config.assert_called_once_with(db_name="product_db")
     connect.assert_called_once()
     assert connection.cursor.return_value.execute.call_args_list == [
         call("INSERT INTO products VALUES (%s)", (1,)),
         call("INSERT INTO products VALUES (%s)", (2,)),
     ]
     connection.commit.assert_called_once_with()
-    assert connector.connections["api_db"]["querie_queue"] is query_queue
+    assert connector.connections["product_db"]["querie_queue"] is query_queue
     assert query_queue == []
 
 
@@ -171,13 +171,13 @@ def test_connect_reopens_closed_connection_without_dropping_queued_queries(
     closed_connection = MagicMock()
     closed_connection.closed = True
     query_queue = [{"query": "INSERT INTO products VALUES (%s)", "vars": (1,)}]
-    connector.connections["api_db"] = {
+    connector.connections["product_db"] = {
         "connection": closed_connection,
         "cursor": MagicMock(),
         "querie_queue": query_queue,
     }
     config = {
-        "db_name": "api_db",
+        "db_name": "product_db",
         "host": "database",
         "port": "5432",
         "username": "app",
@@ -192,18 +192,18 @@ def test_connect_reopens_closed_connection_without_dropping_queued_queries(
         MagicMock(return_value=new_connection),
     )
 
-    connector.connect("api_db")
+    connector.connect("product_db")
 
-    assert connector.connections["api_db"]["connection"] is new_connection
-    assert connector.connections["api_db"]["querie_queue"] is query_queue
+    assert connector.connections["product_db"]["connection"] is new_connection
+    assert connector.connections["product_db"]["querie_queue"] is query_queue
 
 
 def test_close_connection_closes_stored_connection():
     connector = db_connector.DBConnector()
     connection = MagicMock()
-    connector.connections["api_db"] = {"connection": connection}
+    connector.connections["product_db"] = {"connection": connection}
 
-    connector.close_connection("api_db")
+    connector.close_connection("product_db")
 
     connection.close.assert_called_once_with()
 
@@ -211,11 +211,11 @@ def test_close_connection_closes_stored_connection():
 def test_add_query_appends_query_and_parameters():
     connector = db_connector.DBConnector()
     query_queue = []
-    connector.connections["api_db"] = {"querie_queue": query_queue}
+    connector.connections["product_db"] = {"querie_queue": query_queue}
     parameters = (42,)
 
     connector.add_query(
-        "api_db",
+        "product_db",
         "DELETE FROM products WHERE id = %s",
         parameters,
     )
@@ -230,11 +230,11 @@ def test_add_query_appends_query_and_parameters():
 
 def test_add_query_defaults_parameters_to_none():
     connector = db_connector.DBConnector()
-    connector.connections["api_db"] = {"querie_queue": []}
+    connector.connections["product_db"] = {"querie_queue": []}
 
-    connector.add_query("api_db", "DELETE FROM products")
+    connector.add_query("product_db", "DELETE FROM products")
 
-    assert connector.connections["api_db"]["querie_queue"] == [
+    assert connector.connections["product_db"]["querie_queue"] == [
         {"query": "DELETE FROM products", "vars": None}
     ]
 
@@ -257,7 +257,7 @@ def test_read_db_config_loads_yaml_and_resolves_environment_variables(
     monkeypatch.setenv("DB_PORT", "5432")
     monkeypatch.setenv("DB_USERNAME", "app")
     monkeypatch.setenv("DB_PASSWORD", "secret")
-    (tmp_path / "api_db.yml").write_text(
+    (tmp_path / "product_db.yml").write_text(
         "host: ${DB_HOST}\n"
         "port: ${DB_PORT}\n"
         "username: ${DB_USERNAME}\n"
@@ -265,10 +265,10 @@ def test_read_db_config_loads_yaml_and_resolves_environment_variables(
         encoding="utf-8",
     )
 
-    config = db_connector._read_db_config("api_db")
+    config = db_connector._read_db_config("product_db")
 
     assert config == {
-        "db_name": "api_db",
+        "db_name": "product_db",
         "host": "database",
         "port": "5432",
         "username": "app",
@@ -307,24 +307,24 @@ def test_read_db_config_rejects_unset_environment_variable(
     tmp_path, monkeypatch
 ):
     monkeypatch.setattr(db_connector, "DB_CONFIG_ROOT", tmp_path)
-    (tmp_path / "api_db.yml").write_text(
+    (tmp_path / "product_db.yml").write_text(
         "host: ${UNSET_DB_HOST}\n",
         encoding="utf-8",
     )
 
     with pytest.raises(ValueError, match="UNSET_DB_HOST"):
-        db_connector._read_db_config("api_db")
+        db_connector._read_db_config("product_db")
 
 
 def test_read_db_config_rejects_non_mapping_yaml(tmp_path, monkeypatch):
     monkeypatch.setattr(db_connector, "DB_CONFIG_ROOT", tmp_path)
-    (tmp_path / "api_db.yml").write_text("- host\n- port\n", encoding="utf-8")
+    (tmp_path / "product_db.yml").write_text("- host\n- port\n", encoding="utf-8")
 
     with pytest.raises(ValueError, match="must be a YAML mapping"):
-        db_connector._read_db_config("api_db")
+        db_connector._read_db_config("product_db")
 
 
-@pytest.mark.parametrize("db_name", ["", ".", "..", "../api_db", r"..\api_db"])
+@pytest.mark.parametrize("db_name", ["", ".", "..", "../product_db", r"..\product_db"])
 def test_read_db_config_rejects_paths_as_database_names(db_name):
     with pytest.raises(ValueError, match="not a path"):
         db_connector._read_db_config(db_name)

@@ -1,0 +1,4 @@
+host: ${PRODUCT_DB_HOST}
+port: ${PRODUCT_DB_PORT}
+username: ${PRODUCT_DB_USERNAME}
+password: ${PRODUCT_DB_PASSWORD}

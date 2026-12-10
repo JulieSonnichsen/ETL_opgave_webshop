@@ -1,13 +1,11 @@
 import argparse
+from typing import Any
 
-import uvicorn
-
-from app.faults import registered_faults
-from app.main import create_app
+from shared.fault_engine.faults import registered_faults
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run the Product API.")
+def build_fault_parser(description: str) -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument(
         "--fault-mode",
         choices=registered_faults(),
@@ -91,10 +89,10 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> None:
-    parser = build_parser()
-    arguments = parser.parse_args()
-    fault_options = {
+def fault_options_from_arguments(
+    arguments: argparse.Namespace,
+) -> dict[str, dict[str, Any]]:
+    return {
         "delay": {
             "delay_min_seconds": arguments.delay_min_seconds,
             "delay_max_seconds": arguments.delay_max_seconds,
@@ -127,17 +125,3 @@ def main() -> None:
             "fault_probability": arguments.random_fault_probability,
         },
     }
-
-    try:
-        application = create_app(
-            fault_mode=arguments.fault_mode,
-            fault_options=fault_options,
-        )
-    except ValueError as error:
-        parser.error(str(error))
-
-    uvicorn.run(application, host=arguments.host, port=arguments.port)
-
-
-if __name__ == "__main__":
-    main()

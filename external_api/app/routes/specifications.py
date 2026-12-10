@@ -28,11 +28,11 @@ def get_specifications(
         "WHERE " + " AND ".join(conditions) if conditions else ""
     )
     with psycopg.connect(
-        dbname=os.environ["API_DB"],
-        user=os.environ["API_DB_USERNAME"],
-        password=os.environ["API_DB_PASSWORD"],
-        host=os.environ["API_DB_HOST"],
-        port=int(os.environ["API_DB_PORT"]),
+        dbname=os.environ["PRODUCT_DB"],
+        user=os.environ["PRODUCT_DB_READER_USERNAME"],
+        password=os.environ["PRODUCT_DB_READER_PASSWORD"],
+        host=os.environ["PRODUCT_DB_HOST"],
+        port=int(os.environ["PRODUCT_DB_PORT"]),
     ) as connection:
         rows = connection.execute(
             f"""

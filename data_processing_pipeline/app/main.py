@@ -22,7 +22,7 @@ def main(config_path: str | Path | None = None) -> None:
     config = load_config(config_path)
 
     logger.info("Checking whether product tables need initialization")
-    if not table_has_records(db_name="internal_db", table_name="products") or not table_has_records(db_name="api_db", table_name="products"):
+    if not table_has_records(db_name="internal_db", table_name="products") or not table_has_records(db_name="product_db", table_name="products"):
         logger.info("Product data is missing; loading product catalog")
         process_products()
     else:

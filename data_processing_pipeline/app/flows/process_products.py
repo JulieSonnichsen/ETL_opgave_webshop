@@ -12,6 +12,17 @@ from app.db.db_connector import get_dbconnector
 logger = logging.getLogger(__name__)
 
 
+def _normalize_product_db_names(products):
+    normalized_products = products.copy()
+    for column in ("model_name", "manufactorer"):
+        normalized_products[column] = (
+            normalized_products[column]
+            .str.lower()
+            .str.replace(" ", "_", regex=False)
+        )
+    return normalized_products
+
+
 def process_products():
     """Extract product CSVs, normalize the catalog, and load it into both databases."""
     logger.info("Extracting products from laptops.csv, tablets.csv, and smartphones.csv")
@@ -155,6 +166,7 @@ def process_products():
     # give prices
 
     products_for_internal_db = generate_prices(table=products_for_internal_db, column_name="current_price", floor=150.00, ceiling=1500.00)
+    products_for_product_db = _normalize_product_db_names(products)
 
     logger.info(
         "Prepared %d products, %d specifications, and %d product specifications",
@@ -173,9 +185,9 @@ def process_products():
 
     # load to api db
 
-    load_table_into_postgres(db_name="api_db", table_name="products", table=products)
-    load_table_into_postgres(db_name="api_db", table_name="specifications", table=specifications)
-    load_table_into_postgres(db_name="api_db", table_name="product_specifications", table=product_specifications)
+    load_table_into_postgres(db_name="product_db", table_name="products", table=products_for_product_db)
+    load_table_into_postgres(db_name="product_db", table_name="specifications", table=specifications)
+    load_table_into_postgres(db_name="product_db", table_name="product_specifications", table=product_specifications)
 
     # load to internal db
     load_table_into_postgres(db_name="internal_db", table_name="products", table=products_for_internal_db)
@@ -183,9 +195,9 @@ def process_products():
     # commit queries atomically
     db_connector = get_dbconnector()
 
-    db_connector.commit_queries(db_name="api_db")
+    db_connector.commit_queries(db_name="product_db")
     db_connector.commit_queries(db_name="internal_db")
 
-    logger.info("Product catalog loaded into api_db and internal_db")
+    logger.info("Product catalog loaded into product_db and internal_db")
 
     # -------------------------------------------------------------------------------------------------

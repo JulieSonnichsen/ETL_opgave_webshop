@@ -8,10 +8,9 @@ from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import JSONResponse, Response
 
 from app.cli import build_parser
-from app.fault_engine import FaultEngine
-from app.faults import Fault, register_fault
-from app.faults import delay as delay_faults
-from app.faults.data import MALFORMED_JSON_HANDLERS
+from shared.fault_engine import Fault, FaultEngine, register_fault
+from shared.fault_engine.faults import delay as delay_faults
+from shared.fault_engine.faults.data import MALFORMED_JSON_HANDLERS
 
 
 PRODUCT = {

@@ -3,6 +3,25 @@ import pytest
 
 from app.etl.generate import products
 from app.etl.generate.products import generate_prices, give_new_prices
+from app.flows.process_products import _normalize_product_db_names
+
+
+def test_normalize_product_db_names_lowercases_and_replaces_spaces():
+    table = pd.DataFrame(
+        {
+            "model_name": ["Think Pad X1", "Galaxy Tab"],
+            "manufactorer": ["Lenovo Group", "SAMSUNG"],
+            "category": ["laptop", "tablet"],
+        }
+    )
+
+    result = _normalize_product_db_names(table)
+
+    assert result["model_name"].tolist() == ["think_pad_x1", "galaxy_tab"]
+    assert result["manufactorer"].tolist() == ["lenovo_group", "samsung"]
+    assert result["category"].tolist() == ["laptop", "tablet"]
+    assert table["model_name"].tolist() == ["Think Pad X1", "Galaxy Tab"]
+    assert table["manufactorer"].tolist() == ["Lenovo Group", "SAMSUNG"]
 
 
 def test_generate_prices_adds_random_values_within_range_without_mutating_table():

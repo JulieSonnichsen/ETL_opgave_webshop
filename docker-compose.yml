@@ -6,11 +6,11 @@ services:
     depends_on:
       internal_db:
         condition: service_healthy
-      api_db:
+      product_db:
         condition: service_healthy
       migration_runner_internal_db:
         condition: service_completed_successfully
-      migration_runner_api_db:
+      migration_runner_product_db:
         condition: service_completed_successfully
     environment:
       INTERNAL_DB: ${INTERNAL_DB}
@@ -18,11 +18,11 @@ services:
       INTERNAL_DB_PASSWORD: ${INTERNAL_DB_PASSWORD}
       INTERNAL_DB_HOST: ${INTERNAL_DB_HOST}
       INTERNAL_DB_PORT: ${INTERNAL_DB_PORT}
-      API_DB: ${API_DB}
-      API_DB_USERNAME: ${API_DB_USERNAME}
-      API_DB_PASSWORD: ${API_DB_PASSWORD}
-      API_DB_HOST: ${API_DB_HOST}
-      API_DB_PORT: "5432"
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_USERNAME: ${PRODUCT_DB_USERNAME}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
     volumes:
       - ./data:/app/data:ro
       - ./db_config:/db_config:ro
@@ -35,11 +35,11 @@ services:
     depends_on:
       internal_db:
         condition: service_healthy
-      api_db:
+      product_db:
         condition: service_healthy
       migration_runner_internal_db:
         condition: service_completed_successfully
-      migration_runner_api_db:
+      migration_runner_product_db:
         condition: service_completed_successfully
     environment:
       INTERNAL_DB: ${INTERNAL_DB}
@@ -47,47 +47,142 @@ services:
       INTERNAL_DB_PASSWORD: ${INTERNAL_DB_PASSWORD}
       INTERNAL_DB_HOST: ${INTERNAL_DB_HOST}
       INTERNAL_DB_PORT: ${INTERNAL_DB_PORT}
-      API_DB: ${API_DB}
-      API_DB_USERNAME: ${API_DB_USERNAME}
-      API_DB_PASSWORD: ${API_DB_PASSWORD}
-      API_DB_HOST: ${API_DB_HOST}
-      API_DB_PORT: "5432"
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_USERNAME: ${PRODUCT_DB_USERNAME}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
     command: pytest --cov=app --cov-report=term-missing
     volumes:
       - ./db_config:/db_config:ro
       - ./data_processing_pipeline/config.yml:/app/config.yml:ro
 
 
-  api_app:
-    build: ./product_api
-    container_name: api_app_service
+  external_api_app:
+    build:
+      context: .
+      dockerfile: external_api/Dockerfile
+    container_name: external_api_app_service
     ports:
       - "8000:8000"
     depends_on:
-      api_db:
+      product_db:
         condition: service_healthy
-      migration_runner_api_db:
+      migration_runner_product_db:
+        condition: service_completed_successfully
+      external_api_product_db_role:
         condition: service_completed_successfully
     environment:
-      API_DB: ${API_DB}
-      API_DB_USERNAME: ${API_DB_USERNAME}
-      API_DB_PASSWORD: ${API_DB_PASSWORD}
-      API_DB_HOST: ${API_DB_HOST}
-      API_DB_PORT: "5432"
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_READER_USERNAME: ${PRODUCT_DB_READER_USERNAME:-product_db_reader}
+      PRODUCT_DB_READER_PASSWORD: ${PRODUCT_DB_READER_PASSWORD:-reader_password}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
 
 
-  api_tests:
-    build: ./product_api
-    container_name: api_test_service
+  external_api_tests:
+    build:
+      context: .
+      dockerfile: external_api/Dockerfile
+    container_name: external_api_test_service
     depends_on:
-      api_db:
+      product_db:
         condition: service_healthy
+      migration_runner_product_db:
+        condition: service_completed_successfully
+      external_api_product_db_role:
+        condition: service_completed_successfully
     environment:
-      API_DB: ${API_DB}
-      API_DB_USERNAME: ${API_DB_USERNAME}
-      API_DB_PASSWORD: ${API_DB_PASSWORD}
-      API_DB_HOST: ${API_DB_HOST}
-      API_DB_PORT: "5432"
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_READER_USERNAME: ${PRODUCT_DB_READER_USERNAME:-product_db_reader}
+      PRODUCT_DB_READER_PASSWORD: ${PRODUCT_DB_READER_PASSWORD:-reader_password}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
+    command: pytest --cov=app --cov-report=term-missing
+
+
+  external_api_product_db_role:
+    build:
+      context: .
+      dockerfile: external_api/Dockerfile
+    container_name: external_api_product_db_role_service
+    depends_on:
+      product_db:
+        condition: service_healthy
+      migration_runner_product_db:
+        condition: service_completed_successfully
+    environment:
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_USERNAME: ${PRODUCT_DB_USERNAME}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD}
+      PRODUCT_DB_READER_USERNAME: ${PRODUCT_DB_READER_USERNAME:-product_db_reader}
+      PRODUCT_DB_READER_PASSWORD: ${PRODUCT_DB_READER_PASSWORD:-reader_password}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
+    command: python -m app.provision_reader
+
+
+  internal_api_role:
+    build:
+      context: .
+      dockerfile: internal_api/Dockerfile
+    container_name: internal_api_role_service
+    depends_on:
+      internal_db:
+        condition: service_healthy
+      migration_runner_internal_db:
+        condition: service_completed_successfully
+    environment:
+      INTERNAL_DB: ${INTERNAL_DB}
+      INTERNAL_DB_USERNAME: ${INTERNAL_DB_USERNAME}
+      INTERNAL_DB_PASSWORD: ${INTERNAL_DB_PASSWORD}
+      INTERNAL_DB_HOST: ${INTERNAL_DB_HOST}
+      INTERNAL_DB_PORT: ${INTERNAL_DB_PORT}
+      INTERNAL_API_DB_USERNAME: ${INTERNAL_API_DB_USERNAME:-internal_api_reader}
+      INTERNAL_API_DB_PASSWORD: ${INTERNAL_API_DB_PASSWORD:-reader_password}
+    command: python -m app.provision_reader
+
+
+  internal_api_app:
+    build:
+      context: .
+      dockerfile: internal_api/Dockerfile
+    container_name: internal_api_app_service
+    ports:
+      - "8001:8000"
+    depends_on:
+      internal_db:
+        condition: service_healthy
+      migration_runner_internal_db:
+        condition: service_completed_successfully
+      internal_api_role:
+        condition: service_completed_successfully
+    environment:
+      INTERNAL_DB: ${INTERNAL_DB}
+      INTERNAL_API_DB_USERNAME: ${INTERNAL_API_DB_USERNAME:-internal_api_reader}
+      INTERNAL_API_DB_PASSWORD: ${INTERNAL_API_DB_PASSWORD:-reader_password}
+      INTERNAL_DB_HOST: ${INTERNAL_DB_HOST}
+      INTERNAL_DB_PORT: ${INTERNAL_DB_PORT}
+
+
+  internal_api_tests:
+    build:
+      context: .
+      dockerfile: internal_api/Dockerfile
+    container_name: internal_api_test_service
+    depends_on:
+      internal_db:
+        condition: service_healthy
+      migration_runner_internal_db:
+        condition: service_completed_successfully
+      internal_api_role:
+        condition: service_completed_successfully
+    environment:
+      INTERNAL_DB: ${INTERNAL_DB}
+      INTERNAL_API_DB_USERNAME: ${INTERNAL_API_DB_USERNAME:-internal_api_reader}
+      INTERNAL_API_DB_PASSWORD: ${INTERNAL_API_DB_PASSWORD:-reader_password}
+      INTERNAL_DB_HOST: ${INTERNAL_DB_HOST}
+      INTERNAL_DB_PORT: ${INTERNAL_DB_PORT}
     command: pytest --cov=app --cov-report=term-missing
 
 
@@ -108,22 +203,22 @@ services:
       - ./db_config:/db_config:ro
     command: python -m app.main --db_names internal_db
 
-  migration_runner_api_db:
+  migration_runner_product_db:
     build: ./migration_runner
-    container_name: migration_runner_api_db_service
+    container_name: migration_runner_product_db_service
     depends_on:
-      api_db:
+      product_db:
         condition: service_healthy
     environment:
-      API_DB: ${API_DB}
-      API_DB_USERNAME: ${API_DB_USERNAME}
-      API_DB_PASSWORD: ${API_DB_PASSWORD}
-      API_DB_HOST: ${API_DB_HOST}
-      API_DB_PORT: "5432"
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_USERNAME: ${PRODUCT_DB_USERNAME}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
     volumes:
       - ./migrations:/migrations:ro
       - ./db_config:/db_config:ro
-    command: python -m app.main --db_names api_db
+    command: python -m app.main --db_names product_db
 
 
   migration_runner_tests:
@@ -132,7 +227,7 @@ services:
     depends_on:
       internal_db:
         condition: service_healthy
-      api_db:
+      product_db:
         condition: service_healthy
     environment:
       INTERNAL_DB: ${INTERNAL_DB}
@@ -140,11 +235,11 @@ services:
       INTERNAL_DB_PASSWORD: ${INTERNAL_DB_PASSWORD}
       INTERNAL_DB_HOST: ${INTERNAL_DB_HOST}
       INTERNAL_DB_PORT: ${INTERNAL_DB_PORT}
-      API_DB: ${API_DB}
-      API_DB_USERNAME: ${API_DB_USERNAME}
-      API_DB_PASSWORD: ${API_DB_PASSWORD}
-      API_DB_HOST: ${API_DB_HOST}
-      API_DB_PORT: "5432"
+      PRODUCT_DB: ${PRODUCT_DB}
+      PRODUCT_DB_USERNAME: ${PRODUCT_DB_USERNAME}
+      PRODUCT_DB_PASSWORD: ${PRODUCT_DB_PASSWORD}
+      PRODUCT_DB_HOST: ${PRODUCT_DB_HOST}
+      PRODUCT_DB_PORT: "5432"
     command: pytest --cov=app --cov-report=term-missing
     volumes:
       - ./migrations:/migrations:ro
@@ -170,19 +265,19 @@ services:
 
 
 
-  api_db:
+  product_db:
     image: postgres:16
-    container_name: api_db_service
+    container_name: product_db_service
     environment:
-      POSTGRES_DB: ${API_DB}
-      POSTGRES_USER: ${API_DB_USERNAME}
-      POSTGRES_PASSWORD: ${API_DB_PASSWORD}
+      POSTGRES_DB: ${PRODUCT_DB}
+      POSTGRES_USER: ${PRODUCT_DB_USERNAME}
+      POSTGRES_PASSWORD: ${PRODUCT_DB_PASSWORD}
     ports:
-      - "${API_DB_PORT}:5432"
+      - "${PRODUCT_DB_PORT}:5432"
     volumes:
-      - api_db_data:/var/lib/postgresql/data
+      - product_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${API_DB_USERNAME} -d ${API_DB_PASSWORD}"]
+      test: ["CMD-SHELL", "pg_isready -U ${PRODUCT_DB_USERNAME} -d ${PRODUCT_DB}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -205,5 +300,5 @@ services:
 
 volumes:
   internal_db_data:
-  api_db_data:
+  product_db_data:
   pgadmin_data:

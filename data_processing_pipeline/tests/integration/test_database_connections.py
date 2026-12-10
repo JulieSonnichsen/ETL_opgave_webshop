@@ -3,7 +3,7 @@ import pytest
 from app.db.db_connector import DBConnector
 
 
-@pytest.mark.parametrize("db_name", ["internal_db", "api_db"])
+@pytest.mark.parametrize("db_name", ["internal_db", "product_db"])
 def test_database_connection_can_execute_query(db_name):
     connector = DBConnector()
     try:

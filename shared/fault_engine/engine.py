@@ -6,7 +6,7 @@ from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoin
 from starlette.responses import Response
 from starlette.types import ASGIApp
 
-from app.faults import create_fault
+from shared.fault_engine.faults import create_fault
 
 
 class FaultEngine(BaseHTTPMiddleware):
